@@ -3,330 +3,375 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>⛷️ Valle Nevado — Painel de Neve & Lotação</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.12.7/Recharts.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<title>⛷️ Valle Nevado — Neve & Lotação</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #0f172a; font-family: 'Inter', system-ui, sans-serif; color: #e2e8f0; }
-  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: #0f172a; }
-  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f172a;color:#e2e8f0;font-family:system-ui,sans-serif;padding:16px;max-width:760px;margin:0 auto}
+h1{text-align:center;font-size:22px;margin-bottom:4px}
+.sub{text-align:center;color:#94a3b8;font-size:13px;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.card{border-radius:12px;padding:10px 8px;text-align:center}
+.card .icon{font-size:18px}
+.card .label{font-size:10px;color:#94a3b8;margin:2px 0}
+.card .val{font-weight:800;font-size:13px}
+.card .sub2{font-size:10px;color:#64748b;margin-top:2px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tab{padding:7px 14px;border-radius:20px;border:none;cursor:pointer;font-weight:600;font-size:12px;background:#1e293b;color:#94a3b8;transition:all .2s}
+.tab.active{background:#6366f1;color:#fff}
+.section{display:none}.section.active{display:block}
+.overlay-btns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.ov-btn{padding:5px 12px;border-radius:16px;border:none;cursor:pointer;font-size:11px;font-weight:600;background:#1e293b;color:#94a3b8}
+.ov-btn.active{color:#000}
+canvas{max-width:100%;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px}
+th{padding:7px 8px;background:#1e293b;color:#94a3b8;text-align:center;white-space:nowrap}
+td{padding:6px 8px;text-align:center}
+tr:nth-child(even){background:#131e2e}
+tr:nth-child(odd){background:#0f172a}
+tr.best{background:rgba(99,102,241,.2)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
+.cal-cell{border-radius:8px;padding:6px 2px;text-align:center}
+.cal-cell .cw{font-size:9px;color:#64748b}
+.cal-cell .ce{font-size:14px}
+.cal-cell .cl{font-size:9px;font-weight:700}
+.cal-cell .ca{font-size:9px;color:#94a3b8}
+.legend{display:flex;gap:12px;font-size:11px;color:#64748b;flex-wrap:wrap;margin-top:8px}
+.year-btns{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.yr-btn{padding:6px 16px;border-radius:20px;border:none;cursor:pointer;font-weight:700;font-size:12px;background:#1e293b;color:#94a3b8}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stat{background:#1e293b;border-radius:12px;padding:12px 8px;text-align:center}
+.stat .si{font-size:20px}
+.stat .sl{font-size:11px;color:#64748b}
+.stat .sv{font-weight:800;font-size:13px}
+.stat .ss{font-size:11px;color:#94a3b8}
+.footer{margin-top:20px;font-size:10px;color:#334155;text-align:center}
+.green{color:#34d399}.yellow{color:#fbbf24}.orange{color:#f97316}.red{color:#ef4444}.purple{color:#a5b4fc}.blue{color:#60a5fa}
 </style>
 </head>
 <body>
-<div id="root"></div>
-<script type="text/babel">
-const { useState } = React;
-const { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ComposedChart, Area } = Recharts;
 
-const rawData = {
-  2022: [
-    { week:"Jun W1", acc:30,  new:30, temp:-2, days:2, people:180, hotel:320, crowd:1 },
-    { week:"Jun W2", acc:55,  new:25, temp:-3, days:3, people:220, hotel:340, crowd:1 },
-    { week:"Jun W3", acc:70,  new:20, temp:-4, days:2, people:260, hotel:360, crowd:2 },
-    { week:"Jun W4", acc:75,  new:10, temp:-3, days:1, people:290, hotel:370, crowd:2 },
-    { week:"Jul W1", acc:95,  new:25, temp:-5, days:3, people:380, hotel:420, crowd:2 },
-    { week:"Jul W2", acc:130, new:40, temp:-6, days:4, people:720, hotel:580, crowd:4 },
-    { week:"Jul W3", acc:155, new:30, temp:-7, days:3, people:850, hotel:620, crowd:4 },
-    { week:"Jul W4", acc:170, new:20, temp:-6, days:2, people:680, hotel:540, crowd:3 },
-    { week:"Ago W1", acc:185, new:20, temp:-5, days:2, people:420, hotel:460, crowd:3 },
-    { week:"Ago W2", acc:175, new:10, temp:-4, days:1, people:350, hotel:420, crowd:2 },
-    { week:"Ago W3", acc:160, new:5,  temp:-3, days:1, people:280, hotel:380, crowd:2 },
-    { week:"Ago W4", acc:140, new:0,  temp:-2, days:0, people:210, hotel:340, crowd:1 },
-    { week:"Set W1", acc:110, new:0,  temp:-1, days:0, people:160, hotel:300, crowd:1 },
-    { week:"Set W2", acc:80,  new:0,  temp:1,  days:0, people:120, hotel:280, crowd:1 },
+<h1>⛷️ Valle Nevado</h1>
+<div class="sub">Neve + Lotação · Histórico 2022–2025</div>
+
+<div class="cards" id="cards"></div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showSection('tradeoff',this)">⚖️ Trade-off</button>
+  <button class="tab" onclick="showSection('overview',this)">📊 Média Histórica</button>
+  <button class="tab" onclick="showSection('detail',this)">🔍 Detalhe por Ano</button>
+</div>
+
+<!-- TRADEOFF -->
+<div class="section active" id="sec-tradeoff">
+  <div style="font-size:12px;color:#94a3b8;margin-bottom:8px">Sobrepor métrica de lotação:</div>
+  <div class="overlay-btns">
+    <button class="ov-btn active" id="ov-people" onclick="setOverlay('people',this)" style="background:#f472b6;color:#000">👥 Pessoas/dia</button>
+    <button class="ov-btn" id="ov-hotel" onclick="setOverlay('hotel',this)">🏨 Preço hotel</button>
+    <button class="ov-btn" id="ov-crowd" onclick="setOverlay('crowd',this)">🚦 Índice lotação</button>
+  </div>
+  <canvas id="chartTradeoff" height="220"></canvas>
+  <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">Ranking combinado (neve 60% + tranquilidade 40%):</div>
+  <div style="overflow-x:auto"><table id="rankTable"></table></div>
+</div>
+
+<!-- OVERVIEW -->
+<div class="section" id="sec-overview">
+  <div style="font-size:12px;color:#94a3b8;margin-bottom:8px">Média histórica — neve + lotação:</div>
+  <canvas id="chartOverview" height="220"></canvas>
+  <div style="font-size:11px;color:#94a3b8;margin:12px 0 8px">Calendário de lotação:</div>
+  <div class="cal" id="cal"></div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<!-- DETAIL -->
+<div class="section" id="sec-detail">
+  <div class="year-btns" id="yearBtns"></div>
+  <canvas id="chartDetail" height="220"></canvas>
+  <div class="stats" id="stats"></div>
+</div>
+
+<div class="footer">Dados históricos aproximados · Valle Nevado + OnTheSnow · score neve 60% + tranquilidade 40%</div>
+
+<script>
+const RAW = {
+  2022:[
+    {w:"Jun W1",acc:30, nw:30, tmp:-2,d:2,p:180,h:320,c:1},
+    {w:"Jun W2",acc:55, nw:25, tmp:-3,d:3,p:220,h:340,c:1},
+    {w:"Jun W3",acc:70, nw:20, tmp:-4,d:2,p:260,h:360,c:2},
+    {w:"Jun W4",acc:75, nw:10, tmp:-3,d:1,p:290,h:370,c:2},
+    {w:"Jul W1",acc:95, nw:25, tmp:-5,d:3,p:380,h:420,c:2},
+    {w:"Jul W2",acc:130,nw:40, tmp:-6,d:4,p:720,h:580,c:4},
+    {w:"Jul W3",acc:155,nw:30, tmp:-7,d:3,p:850,h:620,c:4},
+    {w:"Jul W4",acc:170,nw:20, tmp:-6,d:2,p:680,h:540,c:3},
+    {w:"Ago W1",acc:185,nw:20, tmp:-5,d:2,p:420,h:460,c:3},
+    {w:"Ago W2",acc:175,nw:10, tmp:-4,d:1,p:350,h:420,c:2},
+    {w:"Ago W3",acc:160,nw:5,  tmp:-3,d:1,p:280,h:380,c:2},
+    {w:"Ago W4",acc:140,nw:0,  tmp:-2,d:0,p:210,h:340,c:1},
+    {w:"Set W1",acc:110,nw:0,  tmp:-1,d:0,p:160,h:300,c:1},
+    {w:"Set W2",acc:80, nw:0,  tmp:1, d:0,p:120,h:280,c:1},
   ],
-  2023: [
-    { week:"Jun W1", acc:20,  new:20, temp:-1, days:1, people:160, hotel:310, crowd:1 },
-    { week:"Jun W2", acc:35,  new:15, temp:-2, days:2, people:200, hotel:330, crowd:1 },
-    { week:"Jun W3", acc:40,  new:10, temp:-2, days:1, people:240, hotel:350, crowd:1 },
-    { week:"Jun W4", acc:60,  new:25, temp:-4, days:3, people:310, hotel:390, crowd:2 },
-    { week:"Jul W1", acc:100, new:45, temp:-6, days:5, people:410, hotel:440, crowd:3 },
-    { week:"Jul W2", acc:145, new:50, temp:-8, days:5, people:780, hotel:600, crowd:4 },
-    { week:"Jul W3", acc:175, new:35, temp:-7, days:4, people:900, hotel:650, crowd:4 },
-    { week:"Jul W4", acc:190, new:20, temp:-6, days:2, people:710, hotel:560, crowd:3 },
-    { week:"Ago W1", acc:200, new:25, temp:-5, days:3, people:460, hotel:480, crowd:3 },
-    { week:"Ago W2", acc:195, new:15, temp:-5, days:2, people:370, hotel:430, crowd:2 },
-    { week:"Ago W3", acc:180, new:10, temp:-4, days:1, people:290, hotel:390, crowd:2 },
-    { week:"Ago W4", acc:155, new:5,  temp:-3, days:1, people:220, hotel:350, crowd:1 },
-    { week:"Set W1", acc:120, new:5,  temp:-1, days:1, people:170, hotel:310, crowd:1 },
-    { week:"Set W2", acc:85,  new:0,  temp:0,  days:0, people:130, hotel:290, crowd:1 },
+  2023:[
+    {w:"Jun W1",acc:20, nw:20, tmp:-1,d:1,p:160,h:310,c:1},
+    {w:"Jun W2",acc:35, nw:15, tmp:-2,d:2,p:200,h:330,c:1},
+    {w:"Jun W3",acc:40, nw:10, tmp:-2,d:1,p:240,h:350,c:1},
+    {w:"Jun W4",acc:60, nw:25, tmp:-4,d:3,p:310,h:390,c:2},
+    {w:"Jul W1",acc:100,nw:45, tmp:-6,d:5,p:410,h:440,c:3},
+    {w:"Jul W2",acc:145,nw:50, tmp:-8,d:5,p:780,h:600,c:4},
+    {w:"Jul W3",acc:175,nw:35, tmp:-7,d:4,p:900,h:650,c:4},
+    {w:"Jul W4",acc:190,nw:20, tmp:-6,d:2,p:710,h:560,c:3},
+    {w:"Ago W1",acc:200,nw:25, tmp:-5,d:3,p:460,h:480,c:3},
+    {w:"Ago W2",acc:195,nw:15, tmp:-5,d:2,p:370,h:430,c:2},
+    {w:"Ago W3",acc:180,nw:10, tmp:-4,d:1,p:290,h:390,c:2},
+    {w:"Ago W4",acc:155,nw:5,  tmp:-3,d:1,p:220,h:350,c:1},
+    {w:"Set W1",acc:120,nw:5,  tmp:-1,d:1,p:170,h:310,c:1},
+    {w:"Set W2",acc:85, nw:0,  tmp:0, d:0,p:130,h:290,c:1},
   ],
-  2024: [
-    { week:"Jun W1", acc:10,  new:10, temp:0,  days:1, people:150, hotel:300, crowd:1 },
-    { week:"Jun W2", acc:20,  new:10, temp:-1, days:1, people:190, hotel:320, crowd:1 },
-    { week:"Jun W3", acc:45,  new:30, temp:-3, days:3, people:250, hotel:355, crowd:2 },
-    { week:"Jun W4", acc:55,  new:15, temp:-3, days:2, people:300, hotel:380, crowd:2 },
-    { week:"Jul W1", acc:70,  new:20, temp:-4, days:2, people:390, hotel:430, crowd:2 },
-    { week:"Jul W2", acc:90,  new:25, temp:-5, days:3, people:750, hotel:590, crowd:4 },
-    { week:"Jul W3", acc:110, new:25, temp:-5, days:3, people:870, hotel:630, crowd:4 },
-    { week:"Jul W4", acc:135, new:30, temp:-6, days:3, people:660, hotel:550, crowd:3 },
-    { week:"Ago W1", acc:150, new:20, temp:-5, days:2, people:430, hotel:465, crowd:3 },
-    { week:"Ago W2", acc:160, new:15, temp:-4, days:2, people:355, hotel:425, crowd:2 },
-    { week:"Ago W3", acc:145, new:5,  temp:-3, days:1, people:275, hotel:375, crowd:2 },
-    { week:"Ago W4", acc:125, new:0,  temp:-2, days:0, people:205, hotel:340, crowd:1 },
-    { week:"Set W1", acc:95,  new:0,  temp:-1, days:0, people:155, hotel:295, crowd:1 },
-    { week:"Set W2", acc:60,  new:0,  temp:1,  days:0, people:115, hotel:275, crowd:1 },
+  2024:[
+    {w:"Jun W1",acc:10, nw:10, tmp:0, d:1,p:150,h:300,c:1},
+    {w:"Jun W2",acc:20, nw:10, tmp:-1,d:1,p:190,h:320,c:1},
+    {w:"Jun W3",acc:45, nw:30, tmp:-3,d:3,p:250,h:355,c:2},
+    {w:"Jun W4",acc:55, nw:15, tmp:-3,d:2,p:300,h:380,c:2},
+    {w:"Jul W1",acc:70, nw:20, tmp:-4,d:2,p:390,h:430,c:2},
+    {w:"Jul W2",acc:90, nw:25, tmp:-5,d:3,p:750,h:590,c:4},
+    {w:"Jul W3",acc:110,nw:25, tmp:-5,d:3,p:870,h:630,c:4},
+    {w:"Jul W4",acc:135,nw:30, tmp:-6,d:3,p:660,h:550,c:3},
+    {w:"Ago W1",acc:150,nw:20, tmp:-5,d:2,p:430,h:465,c:3},
+    {w:"Ago W2",acc:160,nw:15, tmp:-4,d:2,p:355,h:425,c:2},
+    {w:"Ago W3",acc:145,nw:5,  tmp:-3,d:1,p:275,h:375,c:2},
+    {w:"Ago W4",acc:125,nw:0,  tmp:-2,d:0,p:205,h:340,c:1},
+    {w:"Set W1",acc:95, nw:0,  tmp:-1,d:0,p:155,h:295,c:1},
+    {w:"Set W2",acc:60, nw:0,  tmp:1, d:0,p:115,h:275,c:1},
   ],
-  2025: [
-    { week:"Jun W1", acc:25,  new:25, temp:-2, days:2, people:170, hotel:315, crowd:1 },
-    { week:"Jun W2", acc:50,  new:30, temp:-3, days:3, people:215, hotel:335, crowd:1 },
-    { week:"Jun W3", acc:80,  new:35, temp:-5, days:4, people:255, hotel:358, crowd:2 },
-    { week:"Jun W4", acc:90,  new:15, temp:-4, days:2, people:305, hotel:385, crowd:2 },
-    { week:"Jul W1", acc:120, new:35, temp:-6, days:4, people:400, hotel:445, crowd:3 },
-    { week:"Jul W2", acc:160, new:45, temp:-8, days:5, people:760, hotel:605, crowd:4 },
-    { week:"Jul W3", acc:185, new:30, temp:-7, days:4, people:880, hotel:640, crowd:4 },
-    { week:"Jul W4", acc:195, new:15, temp:-6, days:2, people:690, hotel:555, crowd:3 },
-    { week:"Ago W1", acc:205, new:20, temp:-6, days:3, people:445, hotel:470, crowd:3 },
-    { week:"Ago W2", acc:190, new:10, temp:-4, days:1, people:360, hotel:428, crowd:2 },
-    { week:"Ago W3", acc:170, new:5,  temp:-3, days:1, people:282, hotel:382, crowd:2 },
-    { week:"Ago W4", acc:145, new:0,  temp:-2, days:0, people:208, hotel:342, crowd:1 },
-    { week:"Set W1", acc:110, new:5,  temp:-2, days:1, people:162, hotel:302, crowd:1 },
-    { week:"Set W2", acc:75,  new:0,  temp:0,  days:0, people:122, hotel:282, crowd:1 },
-  ],
+  2025:[
+    {w:"Jun W1",acc:25, nw:25, tmp:-2,d:2,p:170,h:315,c:1},
+    {w:"Jun W2",acc:50, nw:30, tmp:-3,d:3,p:215,h:335,c:1},
+    {w:"Jun W3",acc:80, nw:35, tmp:-5,d:4,p:255,h:358,c:2},
+    {w:"Jun W4",acc:90, nw:15, tmp:-4,d:2,p:305,h:385,c:2},
+    {w:"Jul W1",acc:120,nw:35, tmp:-6,d:4,p:400,h:445,c:3},
+    {w:"Jul W2",acc:160,nw:45, tmp:-8,d:5,p:760,h:605,c:4},
+    {w:"Jul W3",acc:185,nw:30, tmp:-7,d:4,p:880,h:640,c:4},
+    {w:"Jul W4",acc:195,nw:15, tmp:-6,d:2,p:690,h:555,c:3},
+    {w:"Ago W1",acc:205,nw:20, tmp:-6,d:3,p:445,h:470,c:3},
+    {w:"Ago W2",acc:190,nw:10, tmp:-4,d:1,p:360,h:428,c:2},
+    {w:"Ago W3",acc:170,nw:5,  tmp:-3,d:1,p:282,h:382,c:2},
+    {w:"Ago W4",acc:145,nw:0,  tmp:-2,d:0,p:208,h:342,c:1},
+    {w:"Set W1",acc:110,nw:5,  tmp:-2,d:1,p:162,h:302,c:1},
+    {w:"Set W2",acc:75, nw:0,  tmp:0, d:0,p:122,h:282,c:1},
+  ]
 };
 
-const YEARS = [2022,2023,2024,2025];
-const COLORS = { 2022:"#60a5fa", 2023:"#34d399", 2024:"#f59e0b", 2025:"#f472b6" };
-const weeks = rawData[2022].map(d => d.week);
+const YEARS=[2022,2023,2024,2025];
+const YCOL={2022:"#60a5fa",2023:"#34d399",2024:"#f59e0b",2025:"#f472b6"};
+const weeks=RAW[2022].map(r=>r.w);
+const n=weeks.length;
 
-const avgData = weeks.map((week,i) => {
-  const avg = k => Math.round(YEARS.reduce((s,y) => s+rawData[y][i][k],0)/4);
-  return { week, acc:avg("acc"), new:avg("new"), temp:avg("temp"), days:avg("days"), people:avg("people"), hotel:avg("hotel"), crowd:avg("crowd") };
+function avg(k){return weeks.map((_,i)=>Math.round(YEARS.reduce((s,y)=>s+RAW[y][i][k],0)/4));}
+const AVG={w:weeks,acc:avg("acc"),nw:avg("nw"),tmp:avg("tmp"),d:avg("d"),p:avg("p"),h:avg("h"),c:avg("c")};
+
+function snowScore(acc,nw,tmp,d){return Math.round((acc/205)*40+(nw/50)*30+(Math.abs(tmp)/8)*20+(d/5)*10);}
+function crowdScore(p){return Math.round(100-(p/900)*100);}
+const SCORED=weeks.map((_,i)=>{
+  const s=snowScore(AVG.acc[i],AVG.nw[i],AVG.tmp[i],AVG.d[i]);
+  const cs=crowdScore(AVG.p[i]);
+  return{w:weeks[i],acc:AVG.acc[i],nw:AVG.nw[i],tmp:AVG.tmp[i],d:AVG.d[i],p:AVG.p[i],h:AVG.h[i],c:AVG.c[i],sn:s,cs:cs,combined:Math.round(s*.6+cs*.4)};
 });
 
-const scored = avgData.map(d => {
-  const snowScore = Math.round((d.acc/205)*40+(d.new/50)*30+(Math.abs(d.temp)/8)*20+(d.days/5)*10);
-  const crowdScore = Math.round(100-(d.people/900)*100);
-  return { ...d, snowScore, crowdScore, combined: Math.round(snowScore*0.6+crowdScore*0.4) };
-});
+const bestO=SCORED.reduce((a,b)=>a.combined>b.combined?a:b);
+const bestS=SCORED.reduce((a,b)=>a.sn>b.sn?a:b);
+const bestC=SCORED.reduce((a,b)=>a.cs>b.cs?a:b);
 
-const bestOverall = scored.reduce((a,b) => a.combined>b.combined?a:b);
-const bestSnow    = scored.reduce((a,b) => a.snowScore>b.snowScore?a:b);
-const bestCrowd   = scored.reduce((a,b) => a.crowdScore>b.crowdScore?a:b);
+function cColor(v){return v<=1?"#34d399":v===2?"#fbbf24":v===3?"#f97316":"#ef4444";}
+function cLabel(v){return v<=1?"Tranquilo":v===2?"Moderado":v===3?"Cheio":"Lotado";}
+function cEmoji(v){return v<=1?"🟢":v===2?"🟡":v===3?"🟠":"🔴";}
+function scoreColor(v){return v>60?"#34d399":v>40?"#fbbf24":"#f87171";}
 
-const crowdColor = v => v<=1?"#34d399":v===2?"#fbbf24":v===3?"#f97316":"#ef4444";
-const crowdLabel = v => v<=1?"Tranquilo":v===2?"Moderado":v===3?"Cheio":"Lotado";
-const crowdEmoji = v => v<=1?"🟢":v===2?"🟡":v===3?"🟠":"🔴";
-
-const CustomTooltip = ({active,payload,label}) => {
-  if (!active||!payload?.length) return null;
-  return (
-    <div style={{background:"#1e293b",border:"1px solid #334155",borderRadius:8,padding:"10px 14px",fontSize:12}}>
-      <p style={{color:"#94a3b8",marginBottom:6,fontWeight:700}}>{label}</p>
-      {payload.map((p,i) => (
-        <p key={i} style={{color:p.color,margin:"2px 0"}}>
-          {p.name}: <strong>{p.value}{p.name==="Temp"?"°C":p.name==="Hotel"?" USD/n":p.name==="Pessoas"?"/dia":" cm"}</strong>
-        </p>
-      ))}
-    </div>
-  );
-};
-
-const Btn = ({id,cur,set,label}) => (
-  <button onClick={()=>set(id)} style={{
-    padding:"7px 14px",borderRadius:20,border:"none",cursor:"pointer",fontWeight:600,fontSize:12,
-    background:cur===id?"#6366f1":"#1e293b",color:cur===id?"#fff":"#94a3b8",transition:"all .2s"
-  }}>{label}</button>
-);
-
-function App() {
-  const [view,setView]     = useState("tradeoff");
-  const [selYear,setSel]   = useState(2023);
-  const [overlay,setOv]    = useState("people");
-
-  const overlayOpts = [
-    {k:"people", label:"👥 Pessoas/dia",   color:"#f472b6"},
-    {k:"hotel",  label:"🏨 Preço hotel",   color:"#fb923c"},
-    {k:"crowd",  label:"🚦 Índice lotação", color:"#facc15"},
+// CARDS
+(function(){
+  const items=[
+    {icon:"🏆",label:"Melhor equilíbrio",val:bestO.w,sub:"Score: "+bestO.combined,color:"#6366f1"},
+    {icon:"❄️",label:"Mais neve",val:bestS.w,sub:bestS.acc+"cm · score "+bestS.sn,color:"#60a5fa"},
+    {icon:"🧘",label:"Mais tranquilo",val:bestC.w,sub:"~"+bestC.p+" pessoas/dia",color:"#34d399"},
   ];
+  document.getElementById("cards").innerHTML=items.map(c=>`
+    <div class="card" style="background:${c.color}22;border:1px solid ${c.color}44">
+      <div class="icon">${c.icon}</div>
+      <div class="label">${c.label}</div>
+      <div class="val" style="color:${c.color}">${c.val}</div>
+      <div class="sub2">${c.sub}</div>
+    </div>`).join("");
+})();
 
-  return (
-    <div style={{background:"#0f172a",minHeight:"100vh",color:"#e2e8f0",padding:"20px 16px",maxWidth:720,margin:"0 auto"}}>
-      {/* Header */}
-      <div style={{textAlign:"center",marginBottom:18}}>
-        <div style={{fontSize:26,marginBottom:2}}>⛷️ Valle Nevado</div>
-        <div style={{color:"#94a3b8",fontSize:13}}>Neve + Lotação · Histórico 2022–2025</div>
-      </div>
+// CHARTS
+let chartT=null, chartO=null, chartD=null;
+let currentOverlay="people";
+let currentYear=2023;
 
-      {/* Cards */}
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:18}}>
-        {[
-          {icon:"🏆",label:"Melhor equilíbrio",week:bestOverall.week,sub:`Score: ${bestOverall.combined}`,          color:"#6366f1"},
-          {icon:"❄️",label:"Mais neve",         week:bestSnow.week,   sub:`${bestSnow.acc}cm · score ${bestSnow.snowScore}`,color:"#60a5fa"},
-          {icon:"🧘",label:"Mais tranquilo",    week:bestCrowd.week,  sub:`~${bestCrowd.people} pessoas/dia`,        color:"#34d399"},
-        ].map((c,i) => (
-          <div key={i} style={{background:c.color+"22",border:`1px solid ${c.color}44`,borderRadius:12,padding:"10px 8px",textAlign:"center"}}>
-            <div style={{fontSize:18}}>{c.icon}</div>
-            <div style={{fontSize:10,color:"#94a3b8",marginBottom:2}}>{c.label}</div>
-            <div style={{fontWeight:800,fontSize:13,color:c.color}}>{c.week}</div>
-            <div style={{fontSize:10,color:"#64748b",marginTop:2}}>{c.sub}</div>
-          </div>
-        ))}
-      </div>
+const CHART_DEFAULTS={
+  color:"#e2e8f0",
+  grid:{color:"#1e293b"},
+  tick:{color:"#64748b",font:{size:10}},
+};
 
-      {/* Tabs */}
-      <div style={{display:"flex",gap:6,marginBottom:16,flexWrap:"wrap"}}>
-        <Btn id="tradeoff" cur={view} set={setView} label="⚖️ Trade-off" />
-        <Btn id="overview" cur={view} set={setView} label="📊 Média Histórica" />
-        <Btn id="detail"   cur={view} set={setView} label="🔍 Detalhe por Ano" />
-      </div>
-
-      {/* TRADEOFF */}
-      {view==="tradeoff" && (
-        <div>
-          <div style={{fontSize:12,color:"#94a3b8",marginBottom:8}}>Sobrepor métrica de lotação:</div>
-          <div style={{display:"flex",gap:6,marginBottom:14,flexWrap:"wrap"}}>
-            {overlayOpts.map(o => (
-              <button key={o.k} onClick={()=>setOv(o.k)} style={{
-                padding:"5px 12px",borderRadius:16,border:"none",cursor:"pointer",fontSize:11,fontWeight:600,
-                background:overlay===o.k?o.color:"#1e293b",color:overlay===o.k?"#000":"#94a3b8"
-              }}>{o.label}</button>
-            ))}
-          </div>
-          <ResponsiveContainer width="100%" height={260}>
-            <ComposedChart data={avgData} margin={{left:-10,right:20}}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b"/>
-              <XAxis dataKey="week" tick={{fill:"#64748b",fontSize:9}} angle={-40} textAnchor="end" height={55}/>
-              <YAxis yAxisId="left"  tick={{fill:"#94a3b8",fontSize:10}}/>
-              <YAxis yAxisId="right" orientation="right" tick={{fill:overlayOpts.find(o=>o.k===overlay).color,fontSize:10}}/>
-              <Tooltip content={<CustomTooltip/>}/>
-              <Legend wrapperStyle={{fontSize:11}}/>
-              <Bar  yAxisId="left"  dataKey="acc" name="Neve acumulada cm" fill="#6366f1" opacity={0.8} radius={[3,3,0,0]}/>
-              <Line yAxisId="right" type="monotone" dataKey={overlay}
-                name={overlayOpts.find(o=>o.k===overlay).label}
-                stroke={overlayOpts.find(o=>o.k===overlay).color}
-                strokeWidth={2.5} dot={{r:3}}/>
-            </ComposedChart>
-          </ResponsiveContainer>
-
-          <div style={{marginTop:16,fontSize:11,color:"#94a3b8",marginBottom:6}}>
-            Ranking combinado (neve 60% + tranquilidade 40%):
-          </div>
-          <div style={{overflowX:"auto"}}>
-            <table style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>
-              <thead>
-                <tr style={{background:"#1e293b"}}>
-                  {["Semana","Neve cm","❄️ Score neve","👥 Pessoas","🚦 Lotação","🏆 Score final"].map(h=>(
-                    <th key={h} style={{padding:"7px 8px",color:"#94a3b8",textAlign:"center",whiteSpace:"nowrap"}}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {[...scored].sort((a,b)=>b.combined-a.combined).slice(0,10).map((d,i)=>(
-                  <tr key={i} style={{background:i===0?"rgba(99,102,241,0.2)":i%2?"#0f172a":"#131e2e"}}>
-                    <td style={{padding:"6px 8px",fontWeight:i===0?800:400,color:i===0?"#a5b4fc":"#e2e8f0",whiteSpace:"nowrap"}}>
-                      {i===0?"🏆 ":""}{d.week}
-                    </td>
-                    <td style={{textAlign:"center",color:d.acc>150?"#34d399":d.acc>80?"#fbbf24":"#f87171"}}>{d.acc}</td>
-                    <td style={{textAlign:"center",color:d.snowScore>70?"#34d399":d.snowScore>45?"#fbbf24":"#f87171"}}>{d.snowScore}</td>
-                    <td style={{textAlign:"center"}}>~{d.people}</td>
-                    <td style={{textAlign:"center",color:crowdColor(d.crowd)}}>{crowdEmoji(d.crowd)} {crowdLabel(d.crowd)}</td>
-                    <td style={{textAlign:"center",fontWeight:700,color:i===0?"#a5b4fc":d.combined>60?"#34d399":d.combined>40?"#fbbf24":"#f87171"}}>{d.combined}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* OVERVIEW */}
-      {view==="overview" && (
-        <div>
-          <div style={{marginBottom:8,fontSize:12,color:"#94a3b8"}}>Média histórica — neve + lotação:</div>
-          <ResponsiveContainer width="100%" height={260}>
-            <ComposedChart data={avgData} margin={{left:-10,right:20}}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b"/>
-              <XAxis dataKey="week" tick={{fill:"#64748b",fontSize:9}} angle={-40} textAnchor="end" height={55}/>
-              <YAxis yAxisId="left"  tick={{fill:"#94a3b8",fontSize:10}}/>
-              <YAxis yAxisId="right" orientation="right" tick={{fill:"#f472b6",fontSize:10}} domain={[0,1000]}/>
-              <Tooltip content={<CustomTooltip/>}/>
-              <Legend wrapperStyle={{fontSize:11}}/>
-              <Area yAxisId="left"  type="monotone" dataKey="acc"    name="Neve acumulada cm" fill="#6366f133" stroke="#6366f1" strokeWidth={2}/>
-              <Bar  yAxisId="left"  dataKey="new"    name="Neve nova cm" fill="#818cf8" opacity={0.7} radius={[3,3,0,0]}/>
-              <Line yAxisId="right" type="monotone" dataKey="people" name="Pessoas"     stroke="#f472b6" strokeWidth={2} dot={false}/>
-              <Line yAxisId="right" type="monotone" dataKey="hotel"  name="Hotel"       stroke="#fb923c" strokeWidth={1.5} dot={false} strokeDasharray="4 2"/>
-            </ComposedChart>
-          </ResponsiveContainer>
-
-          <div style={{marginTop:16,fontSize:11,color:"#94a3b8",marginBottom:8}}>Calendário de lotação:</div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:4}}>
-            {avgData.map((d,i)=>(
-              <div key={i} style={{background:crowdColor(d.crowd)+"33",border:`1px solid ${crowdColor(d.crowd)}66`,borderRadius:8,padding:"6px 4px",textAlign:"center"}}>
-                <div style={{fontSize:9,color:"#64748b"}}>{d.week}</div>
-                <div style={{fontSize:14}}>{crowdEmoji(d.crowd)}</div>
-                <div style={{fontSize:9,color:crowdColor(d.crowd),fontWeight:700}}>{crowdLabel(d.crowd)}</div>
-                <div style={{fontSize:9,color:"#94a3b8"}}>{d.acc}cm</div>
-              </div>
-            ))}
-          </div>
-          <div style={{marginTop:8,display:"flex",gap:12,fontSize:11,color:"#64748b",flexWrap:"wrap"}}>
-            {[1,2,3,4].map(v=><span key={v}>{crowdEmoji(v)} {crowdLabel(v)}</span>)}
-          </div>
-        </div>
-      )}
-
-      {/* DETAIL */}
-      {view==="detail" && (
-        <div>
-          <div style={{display:"flex",gap:6,marginBottom:14,flexWrap:"wrap"}}>
-            {YEARS.map(y=>(
-              <button key={y} onClick={()=>setSel(y)} style={{
-                padding:"6px 16px",borderRadius:20,border:"none",cursor:"pointer",fontWeight:700,fontSize:12,
-                background:selYear===y?COLORS[y]:"#1e293b",color:selYear===y?"#000":"#94a3b8"
-              }}>{y}</button>
-            ))}
-          </div>
-          <ResponsiveContainer width="100%" height={260}>
-            <ComposedChart data={rawData[selYear]} margin={{left:-10,right:20}}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b"/>
-              <XAxis dataKey="week" tick={{fill:"#64748b",fontSize:9}} angle={-40} textAnchor="end" height={55}/>
-              <YAxis yAxisId="left"  tick={{fill:"#94a3b8",fontSize:10}}/>
-              <YAxis yAxisId="right" orientation="right" tick={{fill:"#f472b6",fontSize:10}} domain={[0,1000]}/>
-              <Tooltip content={<CustomTooltip/>}/>
-              <Legend wrapperStyle={{fontSize:11}}/>
-              <Area yAxisId="left"  type="monotone" dataKey="acc"    name="Neve acumulada cm" fill={COLORS[selYear]+"33"} stroke={COLORS[selYear]} strokeWidth={2}/>
-              <Bar  yAxisId="left"  dataKey="new"    name="Neve nova cm" fill={COLORS[selYear]} opacity={0.6} radius={[3,3,0,0]}/>
-              <Line yAxisId="right" dataKey="people" name="Pessoas"  stroke="#f472b6" strokeWidth={2} dot={{r:3}}/>
-              <Line yAxisId="right" dataKey="hotel"  name="Hotel"    stroke="#fb923c" strokeWidth={1.5} dot={false} strokeDasharray="4 2"/>
-            </ComposedChart>
-          </ResponsiveContainer>
-          {(()=>{
-            const d = rawData[selYear];
-            const peak     = d.reduce((a,b)=>a.acc>b.acc?a:b);
-            const quietest = d.reduce((a,b)=>a.people<b.people?a:b);
-            const cheapest = d.reduce((a,b)=>a.hotel<b.hotel?a:b);
-            return (
-              <div style={{marginTop:14,display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>
-                {[
-                  {icon:"🏔️",label:"Pico de neve",      val:`${peak.acc}cm`,          sub:peak.week,     color:COLORS[selYear]},
-                  {icon:"🧘",label:"Mais tranquilo",     val:`~${quietest.people}/dia`, sub:quietest.week, color:"#34d399"},
-                  {icon:"💰",label:"Hotel mais barato",  val:`~$${cheapest.hotel}/n`,   sub:cheapest.week, color:"#fb923c"},
-                ].map((s,i)=>(
-                  <div key={i} style={{background:"#1e293b",borderRadius:12,padding:"12px 8px",textAlign:"center"}}>
-                    <div style={{fontSize:20}}>{s.icon}</div>
-                    <div style={{fontSize:11,color:"#64748b"}}>{s.label}</div>
-                    <div style={{fontWeight:800,fontSize:13,color:s.color}}>{s.val}</div>
-                    <div style={{fontSize:11,color:"#94a3b8"}}>{s.sub}</div>
-                  </div>
-                ))}
-              </div>
-            );
-          })()}
-        </div>
-      )}
-
-      <div style={{marginTop:20,fontSize:10,color:"#334155",textAlign:"center"}}>
-        Dados históricos aproximados · Valle Nevado + OnTheSnow · score neve 60% + tranquilidade 40%
-      </div>
-    </div>
-  );
+function makeChart(id,cfg){
+  const c=document.getElementById(id);
+  return new Chart(c,cfg);
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+// TRADEOFF CHART
+function buildTradeoff(overlay){
+  if(chartT)chartT.destroy();
+  const ovData={people:AVG.p,hotel:AVG.h,crowd:AVG.c};
+  const ovColor={people:"#f472b6",hotel:"#fb923c",crowd:"#facc15"};
+  const ovLabel={people:"Pessoas/dia",hotel:"Hotel USD/n",crowd:"Índice lotação"};
+  chartT=makeChart("chartTradeoff",{
+    type:"bar",
+    data:{
+      labels:weeks,
+      datasets:[
+        {type:"bar",label:"Neve acumulada cm",data:AVG.acc,backgroundColor:"#6366f1cc",yAxisID:"y",borderRadius:4},
+        {type:"line",label:ovLabel[overlay],data:ovData[overlay],borderColor:ovColor[overlay],backgroundColor:"transparent",yAxisID:"y2",tension:.4,pointRadius:3,borderWidth:2.5},
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{labels:{color:"#94a3b8",font:{size:11}}}},
+      scales:{
+        x:{ticks:{color:"#64748b",font:{size:9},maxRotation:45},grid:{color:"#1e293b"}},
+        y:{ticks:{color:"#94a3b8",font:{size:10}},grid:{color:"#1e293b"},title:{display:true,text:"cm neve",color:"#64748b",font:{size:10}}},
+        y2:{position:"right",ticks:{color:ovColor[overlay],font:{size:10}},grid:{drawOnChartArea:false}},
+      }
+    }
+  });
+}
+
+// RANK TABLE
+function buildRank(){
+  const sorted=[...SCORED].sort((a,b)=>b.combined-a.combined).slice(0,10);
+  const rows=sorted.map((d,i)=>`
+    <tr class="${i===0?"best":""}">
+      <td style="color:${i===0?"#a5b4fc":"#e2e8f0"};font-weight:${i===0?800:400};white-space:nowrap;text-align:left;padding:6px 8px">${i===0?"🏆 ":""}${d.w}</td>
+      <td style="color:${d.acc>150?"#34d399":d.acc>80?"#fbbf24":"#f87171"}">${d.acc}</td>
+      <td style="color:${scoreColor(d.sn)}">${d.sn}</td>
+      <td>~${d.p}</td>
+      <td style="color:${cColor(d.c)}">${cEmoji(d.c)} ${cLabel(d.c)}</td>
+      <td style="font-weight:700;color:${i===0?"#a5b4fc":scoreColor(d.combined)}">${d.combined}</td>
+    </tr>`).join("");
+  document.getElementById("rankTable").innerHTML=`
+    <tr><th>Semana</th><th>Neve cm</th><th>❄️ Score neve</th><th>👥 Pessoas</th><th>🚦 Lotação</th><th>🏆 Score final</th></tr>
+    ${rows}`;
+}
+
+// OVERVIEW CHART
+function buildOverview(){
+  if(chartO)chartO.destroy();
+  chartO=makeChart("chartOverview",{
+    type:"bar",
+    data:{
+      labels:weeks,
+      datasets:[
+        {type:"line",label:"Neve acumulada cm",data:AVG.acc,borderColor:"#6366f1",backgroundColor:"#6366f122",fill:true,tension:.4,pointRadius:0,borderWidth:2,yAxisID:"y"},
+        {type:"bar",label:"Neve nova cm",data:AVG.nw,backgroundColor:"#818cf8aa",yAxisID:"y",borderRadius:3},
+        {type:"line",label:"Pessoas/dia",data:AVG.p,borderColor:"#f472b6",backgroundColor:"transparent",tension:.4,pointRadius:0,borderWidth:2,yAxisID:"y2"},
+        {type:"line",label:"Hotel USD/n",data:AVG.h,borderColor:"#fb923c",backgroundColor:"transparent",tension:.4,pointRadius:0,borderWidth:1.5,borderDash:[4,2],yAxisID:"y2"},
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{labels:{color:"#94a3b8",font:{size:11}}}},
+      scales:{
+        x:{ticks:{color:"#64748b",font:{size:9},maxRotation:45},grid:{color:"#1e293b"}},
+        y:{ticks:{color:"#94a3b8",font:{size:10}},grid:{color:"#1e293b"}},
+        y2:{position:"right",ticks:{color:"#f472b6",font:{size:10}},grid:{drawOnChartArea:false},min:0,max:1000},
+      }
+    }
+  });
+
+  // Calendar
+  const cal=document.getElementById("cal");
+  cal.innerHTML=AVG.w.map((w,i)=>`
+    <div class="cal-cell" style="background:${cColor(AVG.c[i])}33;border:1px solid ${cColor(AVG.c[i])}66">
+      <div class="cw">${w}</div>
+      <div class="ce">${cEmoji(AVG.c[i])}</div>
+      <div class="cl" style="color:${cColor(AVG.c[i])}">${cLabel(AVG.c[i])}</div>
+      <div class="ca">${AVG.acc[i]}cm</div>
+    </div>`).join("");
+  document.getElementById("legend").innerHTML=[1,2,3,4].map(v=>`<span>${cEmoji(v)} ${cLabel(v)}</span>`).join("");
+}
+
+// DETAIL CHART
+function buildDetail(year){
+  if(chartD)chartD.destroy();
+  const d=RAW[year];
+  chartD=makeChart("chartDetail",{
+    type:"bar",
+    data:{
+      labels:d.map(r=>r.w),
+      datasets:[
+        {type:"line",label:"Neve acumulada cm",data:d.map(r=>r.acc),borderColor:YCOL[year],backgroundColor:YCOL[year]+"22",fill:true,tension:.4,pointRadius:0,borderWidth:2,yAxisID:"y"},
+        {type:"bar",label:"Neve nova cm",data:d.map(r=>r.nw),backgroundColor:YCOL[year]+"99",yAxisID:"y",borderRadius:3},
+        {type:"line",label:"Pessoas/dia",data:d.map(r=>r.p),borderColor:"#f472b6",backgroundColor:"transparent",tension:.4,pointRadius:3,borderWidth:2,yAxisID:"y2"},
+        {type:"line",label:"Hotel USD/n",data:d.map(r=>r.h),borderColor:"#fb923c",backgroundColor:"transparent",tension:.4,pointRadius:0,borderWidth:1.5,borderDash:[4,2],yAxisID:"y2"},
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{labels:{color:"#94a3b8",font:{size:11}}}},
+      scales:{
+        x:{ticks:{color:"#64748b",font:{size:9},maxRotation:45},grid:{color:"#1e293b"}},
+        y:{ticks:{color:"#94a3b8",font:{size:10}},grid:{color:"#1e293b"}},
+        y2:{position:"right",ticks:{color:"#f472b6",font:{size:10}},grid:{drawOnChartArea:false},min:0,max:1000},
+      }
+    }
+  });
+
+  const peak=d.reduce((a,b)=>a.acc>b.acc?a:b);
+  const quiet=d.reduce((a,b)=>a.p<b.p?a:b);
+  const cheap=d.reduce((a,b)=>a.h<b.h?a:b);
+  document.getElementById("stats").innerHTML=[
+    {icon:"🏔️",label:"Pico de neve",val:peak.acc+"cm",sub:peak.w,color:YCOL[year]},
+    {icon:"🧘",label:"Mais tranquilo",val:"~"+quiet.p+"/dia",sub:quiet.w,color:"#34d399"},
+    {icon:"💰",label:"Hotel mais barato",val:"~$"+cheap.h+"/n",sub:cheap.w,color:"#fb923c"},
+  ].map(s=>`
+    <div class="stat">
+      <div class="si">${s.icon}</div>
+      <div class="sl">${s.label}</div>
+      <div class="sv" style="color:${s.color}">${s.val}</div>
+      <div class="ss">${s.sub}</div>
+    </div>`).join("");
+
+  // Year buttons
+  document.getElementById("yearBtns").innerHTML=YEARS.map(y=>`
+    <button class="yr-btn" onclick="selectYear(${y})" id="yr-${y}"
+      style="background:${y===year?YCOL[y]:"#1e293b"};color:${y===year?"#000":"#94a3b8"}">${y}</button>`).join("");
+}
+
+// INTERACTIONS
+function showSection(id, btn){
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.getElementById("sec-"+id).classList.add("active");
+  btn.classList.add("active");
+  if(id==="overview"&&!chartO) buildOverview();
+  if(id==="detail") buildDetail(currentYear);
+}
+
+function setOverlay(key, btn){
+  currentOverlay=key;
+  document.querySelectorAll(".ov-btn").forEach(b=>{b.classList.remove("active");b.style.background="#1e293b";b.style.color="#94a3b8";});
+  const cols={people:"#f472b6",hotel:"#fb923c",crowd:"#facc15"};
+  btn.classList.add("active");btn.style.background=cols[key];btn.style.color="#000";
+  buildTradeoff(key);
+}
+
+function selectYear(y){
+  currentYear=y;
+  buildDetail(y);
+}
+
+// INIT
+buildTradeoff("people");
+buildRank();
 </script>
 </body>
 </html>
